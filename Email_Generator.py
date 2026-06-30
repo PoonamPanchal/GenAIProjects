@@ -5,23 +5,34 @@ import os
 from dotenv import load_dotenv
 from langchain_core.output_parsers import StrOutputParser
 load_dotenv()
+import streamlit as st
 
 api_key = os.getenv("API_KEY")
 
 model = ChatGroq(api_key=api_key,model="llama-3.3-70b-versatile")
 
-email_topic = input("what is your email topic:")
-
-template = PromptTemplate(template="Generate an email for {email_topic} in formal tone.",
-                          input_variables=['email_topic'])
+template = PromptTemplate(template="Generate a {tone} email for {topic}.Keep it under {length} words",
+                          input_variables=['topic','tone','length'])
 
 parser = StrOutputParser()
 
-chain = RunnableSequence(template,model,parser)
+chain = template | model | parser
 
-result = chain.invoke({'email_topic':email_topic})
+topic = st.text_input("Email Topic")
+tone = st.selectbox("Tone", ["Formal", "Casual", "Friendly", "Persuasive"])
+length = st.slider("Max word count", 50, 500, 150)
 
-print(result)
+if st.button("Generate Email"):
+    if topic:
+        with st.spinner("Generating..."):
+            result = chain.invoke({'topic':topic,'tone':tone,'length':length})
+        st.markdown("Generated Email")
+        st.write(result)
+    else:
+        st.warning("Please enter a topic")
+
+
+
 
 
 
